@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Orbit Jump - Nexaverse</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #080612;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    overflow: hidden;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at top, #161032 0%, #080612 80%);
+  }
+  #ui {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .back-btn {
+    pointer-events: auto;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 0.9rem;
+    backdrop-filter: blur(8px);
+  }
+  .score-box {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #a855f7;
+    text-shadow: 0 0 15px rgba(168,85,247,0.6);
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 6, 18, 0.78);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 20;
+  }
+  #overlay h1 {
+    font-size: 2.2rem;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #c084fc, #6366f1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  #overlay p { color: #cbd5e1; margin-bottom: 20px; font-size: 1rem; }
+  .play-btn {
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    color: #fff;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 14px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 25px rgba(124, 58, 237, 0.5);
+  }
+</style>
+</head>
+<body>
+
+<div id="ui">
+  <a href="index.html" class="back-btn">← Back</a>
+  <div class="score-box" id="scoreDisplay">0</div>
+</div>
+
+<div id="overlay">
+  <h1 id="titleText">🚀 Orbit Jump</h1>
+  <p id="subText">Tap anywhere to boost through laser gates!<br>Best Score: <b id="bestDisplay">0</b></p>
+  <button class="play-btn" id="startBtn">Tap to Launch</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+const startBtn = document.getElementById('startBtn');
+const scoreDisplay = document.getElementById('scoreDisplay');
+const bestDisplay = document.getElementById('bestDisplay');
+const titleText = document.getElementById('titleText');
+const subText = document.getElementById('subText');
+
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+let bestScore = localStorage.getItem('orbitBest') || 0;
+bestDisplay.textContent = bestScore;
+
+let rocket, pipes, stars, score, gameRunning = false, frame = 0;
+
+function initGame() {
+  rocket = { x: W * 0.25, y: H * 0.5, r: 15, vy: 0, gravity: 0.42, jump: -7.6 };
+  pipes = [];
+  stars = Array.from({ length: 45 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    s: Math.random() * 2 + 0.5,
+    sp: Math.random() * 1.2 + 0.3
+  }));
+  score = 0;
+  frame = 0;
+  scoreDisplay.textContent = '0';
+}
+
+function flap() {
+  if (!gameRunning) return;
+  rocket.vy = rocket.jump;
+}
+
+window.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button, a')) return;
+  flap();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') flap();
+});
+
+startBtn.addEventListener('click', () => {
+  initGame();
+  gameRunning = true;
+  overlay.style.display = 'none';
+  loop();
+});
+
+function gameOver() {
+  gameRunning = false;
+  if (score > bestScore) {
+    bestScore = score;
+    localStorage.setItem('orbitBest', bestScore);
+  }
+  titleText.textContent = '💥 Crash!';
+  subText.innerHTML = `Score: <b>${score}</b> &nbsp;|&nbsp; Best: <b>${bestScore}</b>`;
+  startBtn.textContent = 'Play Again';
+  overlay.style.display = 'flex';
+}
+
+function loop() {
+  if (!gameRunning) return;
+  requestAnimationFrame(loop);
+  frame++;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Stars
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  stars.forEach(st => {
+    st.x -= st.sp;
+    if (st.x < 0) st.x = W;
+    ctx.beginPath();
+    ctx.arc(st.x, st.y, st.s, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Rocket physics
+  rocket.vy += rocket.gravity;
+  rocket.y += rocket.vy;
+
+  if (rocket.y + rocket.r > H || rocket.y - rocket.r < 0) {
+    return gameOver();
+  }
+
+  // Spawn Laser Gates
+  if (frame % 105 === 0) {
+    const gap = 165;
+    const minTop = 80;
+    const maxTop = H - gap - 80;
+    const topH = Math.random() * (maxTop - minTop) + minTop;
+    pipes.push({ x: W + 40, w: 54, top: topH, gap: gap, passed: false });
+  }
+
+  // Draw & Move Gates
+  pipes.forEach(p => {
+    p.x -= 3.2;
+
+    // Glow laser pillars
+    ctx.fillStyle = '#7c3aed';
+    ctx.shadowColor = '#a855f7';
+    ctx.shadowBlur = 15;
+    ctx.fillRect(p.x, 0, p.w, p.top);
+    ctx.fillRect(p.x, p.top + p.gap, p.w, H - (p.top + p.gap));
+    ctx.shadowBlur = 0;
+
+    // Collision
+    if (
+      rocket.x + rocket.r - 3 > p.x &&
+      rocket.x - rocket.r + 3 < p.x + p.w &&
+      (rocket.y - rocket.r + 3 < p.top || rocket.y + rocket.r - 3 > p.top + p.gap)
+    ) {
+      gameOver();
+    }
+
+    // Score
+    if (!p.passed && p.x + p.w < rocket.x) {
+      p.passed = true;
+      score++;
+      scoreDisplay.textContent = score;
+    }
+  });
+
+  pipes = pipes.filter(p => p.x + p.w > -20);
+
+  // Draw Rocket
+  ctx.save();
+  ctx.translate(rocket.x, rocket.y);
+  ctx.rotate(Math.min(Math.max(rocket.vy * 0.06, -0.5), 0.6));
+  ctx.font = '30px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🚀', 0, 0);
+  ctx.restore();
+}
+</script>
+</body>
+</html>
