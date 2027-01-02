@@ -234,5 +234,21 @@ document.addEventListener('touchend', function(e) {
   lastTap = now;
 });
 </script>
+<style>
+@keyframes flyHeart { 0% { transform: translate(-50%,-50%) scale(0.3); opacity: 1; } 60% { transform: translate(-50%,-90%) scale(1.4); opacity: 1; } 100% { transform: translate(-50%,-130%) scale(1); opacity: 0; } }
+.fly-heart { position: fixed; left: 50%; top: 50%; font-size: 85px; pointer-events: none; z-index: 99999; animation: flyHeart 0.8s ease-out forwards; }
+</style>
+<script>
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('button[onclick*="likeIt"]');
+  if (btn && btn.innerText.includes('♡')) {
+    const h = document.createElement('div');
+    h.className = 'fly-heart';
+    h.textContent = '❤️';
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 800);
+  }
+});
+</script>
 
 </body> </html>
