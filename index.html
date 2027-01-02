@@ -240,8 +240,9 @@ document.addEventListener('touchend', function(e) {
 </style>
 <script>
 document.addEventListener('click', function(e) {
-  const btn = e.target.closest('button[onclick*="likeIt"]');
-  if (btn && btn.innerText.includes('♡')) {
+  const btn = e.target.closest('[onclick*="likeIt"]');
+if (btn) {
+
     const h = document.createElement('div');
     h.className = 'fly-heart';
     h.textContent = '❤️';
