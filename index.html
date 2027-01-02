@@ -269,5 +269,32 @@ document.addEventListener('touchend', function(e) {
 });
 </script>
 
+<script>
+// YouTube video khatam hote hi 0ms mein turant restart karein
+window.addEventListener('message', function(e) {
+  if (typeof e.data !== 'string' || !e.data.includes('infoDelivery')) return;
+  try {
+    const data = JSON.parse(e.data);
+    if (data.info && data.info.playerState === 0) {
+      document.querySelectorAll('iframe[src*="youtube.com"]').forEach(f => {
+        if (f.contentWindow === e.source) {
+          f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [0, true] }), '*');
+          f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+        }
+      });
+    }
+  } catch (err) {}
+});
+
+// Har YouTube iframe ko listening mode mein register karein
+setInterval(() => {
+  document.querySelectorAll('iframe[src*="youtube.com"]').forEach(f => {
+    if (!f.dataset.ytLoopReady && f.contentWindow) {
+      f.dataset.ytLoopReady = 'true';
+      f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*');
+    }
+  });
+}, 1000);
+</script>
 
 </body> </html>
